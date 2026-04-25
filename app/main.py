@@ -246,4 +246,4 @@ def _parse_offset(value: str | None) -> int:
     return offset
 
 
-app = create_app()
+app = create_app(start_background_sync=True)
