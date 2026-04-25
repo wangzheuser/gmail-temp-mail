@@ -106,8 +106,17 @@ def create_app(
         limit = _parse_limit(request.query_params.get('limit'))
         offset = _parse_offset(request.query_params.get('offset'))
         current_database: Database = request.app.state.database
-        results = current_database.list_mails(token_payload.address, limit, offset)
-        count = current_database.count_mails(token_payload.address) if offset == 0 else 0
+        results = current_database.list_mails(
+            token_payload.address_id,
+            token_payload.address,
+            limit,
+            offset,
+        )
+        count = (
+            current_database.count_mails(token_payload.address_id, token_payload.address)
+            if offset == 0
+            else 0
+        )
         return {'results': results, 'count': count}
 
     @app.get('/api/mail/{mail_id}')
@@ -117,7 +126,7 @@ def create_app(
         token_payload: AddressTokenPayload = Depends(require_address_token),
     ) -> dict[str, object] | None:
         current_database: Database = request.app.state.database
-        return current_database.get_mail(mail_id, token_payload.address)
+        return current_database.get_mail(mail_id, token_payload.address_id, token_payload.address)
 
     @app.delete('/api/mails/{mail_id}')
     def delete_mail(
@@ -126,7 +135,13 @@ def create_app(
         token_payload: AddressTokenPayload = Depends(require_address_token),
     ) -> dict[str, bool]:
         current_database: Database = request.app.state.database
-        return {'success': current_database.delete_mail(mail_id, token_payload.address)}
+        return {
+            'success': current_database.delete_mail(
+                mail_id,
+                token_payload.address_id,
+                token_payload.address,
+            )
+        }
 
     return app
 

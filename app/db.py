@@ -330,47 +330,47 @@ class Database:
             )
             connection.commit()
             mail_id = int(cursor.lastrowid)
-        return self.get_mail(mail_id, address)
+        return self.get_mail(mail_id, alias_id, address)
 
-    def list_mails(self, address: str, limit: int, offset: int) -> list[dict[str, Any]]:
+    def list_mails(self, alias_id: int, address: str, limit: int, offset: int) -> list[dict[str, Any]]:
         with self.connect() as connection:
             rows = connection.execute(
                 '''
                 SELECT id, address, source, message_id, raw, received_at, created_at
                 FROM mails
-                WHERE address = ?
+                WHERE alias_id = ? AND address = ?
                 ORDER BY id DESC
                 LIMIT ? OFFSET ?
                 ''',
-                (address, limit, offset),
+                (alias_id, address, limit, offset),
             ).fetchall()
         return [dict(row) for row in rows]
 
-    def count_mails(self, address: str) -> int:
+    def count_mails(self, alias_id: int, address: str) -> int:
         with self.connect() as connection:
             row = connection.execute(
-                'SELECT count(*) AS count FROM mails WHERE address = ?',
-                (address,),
+                'SELECT count(*) AS count FROM mails WHERE alias_id = ? AND address = ?',
+                (alias_id, address),
             ).fetchone()
         return int(row['count']) if row else 0
 
-    def get_mail(self, mail_id: int, address: str) -> dict[str, Any] | None:
+    def get_mail(self, mail_id: int, alias_id: int, address: str) -> dict[str, Any] | None:
         with self.connect() as connection:
             row = connection.execute(
                 '''
                 SELECT id, address, source, message_id, raw, received_at, created_at
                 FROM mails
-                WHERE id = ? AND address = ?
+                WHERE id = ? AND alias_id = ? AND address = ?
                 ''',
-                (mail_id, address),
+                (mail_id, alias_id, address),
             ).fetchone()
         return dict(row) if row else None
 
-    def delete_mail(self, mail_id: int, address: str) -> bool:
+    def delete_mail(self, mail_id: int, alias_id: int, address: str) -> bool:
         with self.connect() as connection:
             cursor = connection.execute(
-                'DELETE FROM mails WHERE id = ? AND address = ?',
-                (mail_id, address),
+                'DELETE FROM mails WHERE id = ? AND alias_id = ? AND address = ?',
+                (mail_id, alias_id, address),
             )
             connection.commit()
         return cursor.rowcount > 0
